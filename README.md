@@ -5,6 +5,7 @@
 | App | What it does | Needs |
 | --- | --- | --- |
 | [System Basics Plus](https://user-is-human.github.io/homebrew-tap/system-basics/) | Live system readings in a window with seven layouts, the menu bar and the Dock | macOS 15 |
+| [Slimshot](https://user-is-human.github.io/homebrew-tap/slimshot/) | Screenshots and short GIFs from the menu bar, with an editor for arrows, text, blur and more | macOS 26 |
 
 ## Install
 

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Slimshot</title>
+<meta name="description" content="Slimshot: a small Mac menu bar app for screenshots and short GIFs, with an editor for arrows, text, blur and more.">
+<link rel="stylesheet" href="../style.css?v=4">
+<link rel="icon" type="image/png" href="img/icon.png">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="../">userishuman · Mac apps</a>
+    <nav><a href="#install">Install</a><a href="#features">Features</a><a href="#faq">FAQ</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1 class="app-title"><img src="img/icon.png" alt="" width="128" height="128">Slimshot</h1>
+  <p class="lede">A small screenshot tool that lives in the menu bar. Capture a display, a window or a region, and the picture is on the clipboard and open in an editor, ready for an arrow, a note or a blurred-out name. It also records short GIFs. The built-in tools cover the capture well; I wanted the marking up in the same place, kept simple, so I made my own.</p>
+
+  <figure>
+    <img src="img/hero.png" alt="The Slimshot editor on a screenshot of a mock dashboard: numbered step markers on three cards, a yellow highlight on a line of text, a red arrow labeled Best week so far pointing at the tallest bar of a chart, and a blue box around a profile card. The tool bar runs across the top and the color and width bar down the left side.">
+    <figcaption>The editor, with step markers, a highlight, an arrow, text and a box.</figcaption>
+  </figure>
+
+  <h2 id="install">Install</h2>
+  <p>Requires macOS 26 (Tahoe) or later.</p>
+  <pre><code>brew trust --cask user-is-human/tap/slimshot
+brew install --cask user-is-human/tap/slimshot</code></pre>
+  <p class="dim">Homebrew 6 and later asks you to trust a third-party cask before installing it; <code>brew trust user-is-human/tap</code> trusts all of these apps at once.</p>
+
+  <h3 id="update">Update</h3>
+  <pre><code>brew update
+brew upgrade --cask slimshot</code></pre>
+  <p class="dim"><code>brew update</code> fetches the list of new versions; without it, Homebrew may not see the latest release yet. Quit and reopen Slimshot afterward to run the new version.</p>
+
+  <h3 id="uninstall">Uninstall</h3>
+  <pre><code>brew uninstall --cask slimshot</code></pre>
+  <p class="dim">To also remove its settings:</p>
+  <pre><code>brew uninstall --zap --cask slimshot</code></pre>
+
+  <h2 id="features">Features</h2>
+
+  <h3>Capture</h3>
+  <ul class="features">
+    <li><strong>Display, window or region</strong>: the display under the pointer; a window you click, even when other windows cover it; or a box you draw, resize with handles and nudge with the arrow keys before pressing Return.</li>
+    <li><strong>Now or after a delay</strong>: Immediate, 3, 5 or 10 seconds, chosen in the menu. A small countdown shows in the middle of the screen; click it to cancel. A delay lets you open a menu first, then crop it in the editor.</li>
+    <li><strong>Global hotkeys</strong>: one for each capture and recording, and one for Repeat Last Capture, which reuses the last region. The defaults stay clear of the Mac's own ⌘⇧3, 4 and 5, and every one can be changed in Settings. They need no Accessibility permission.</li>
+    <li><strong>Straight to the clipboard</strong>: each capture is copied the moment it is taken and opens in its own editor window. Every change in the editor updates the clipboard, so you can paste at any point (Settings can turn this off). Nothing is saved to disk until you ask.</li>
+  </ul>
+
+  <figure class="settings">
+    <img src="img/hotkeys.png" alt="Settings, Hotkeys tab: a shortcut for Capture Display, Capture Window, Capture Region, Record Display, Record Window, Record Region and Repeat Last Capture, and a Restore Defaults button">
+    <figcaption>Settings ▸ Hotkeys: click a shortcut, then type the new one.</figcaption>
+  </figure>
+
+  <h3>Mark it up</h3>
+  <ul class="features">
+    <li><strong>Shapes</strong>: arrow, line, rectangle and ellipse. Hold Shift for squares, circles and 45° angles.</li>
+    <li><strong>Pen and highlighter</strong>: freehand strokes. The pen smooths out the shake of the mouse when you let go, keeping sharp corners where you drew them; the highlighter is a wide, see-through marker.</li>
+    <li><strong>Text</strong>: type straight onto the picture in System, Rounded, Serif, Mono or Marker, with bold, italic, underline and a drop shadow whose softness, offset, angle and color you can set. Drag a corner to make the text bigger or smaller.</li>
+    <li><strong>Step markers</strong>: numbered circles that count up as you place them and renumber when you delete one.</li>
+    <li><strong>Crop</strong>: draw the box, then press Return. You can change or clear it later.</li>
+    <li><strong>Everything stays editable</strong>: select, move, resize, recolor or delete anything until you export, with undo and redo for every change.</li>
+    <li><strong>Colors and widths</strong>: a bar down the left side holds eight colors, the system color picker, and the line width, 1 to 24 points.</li>
+  </ul>
+
+  <figure>
+    <img src="img/text.png" alt="Three pieces of text on the mock dashboard: Ship it Friday in red Marker with a drop shadow, selected, Looks good in blue Rounded italic, and Draft in purple Serif underlined. The tool bar shows the font menu set to Marker and the Bold, Italic, Underline and Shadow buttons.">
+    <figcaption>Text styles: the font menu, then Bold, Italic, Underline and Shadow, with the shadow's settings behind the arrow beside it.</figcaption>
+  </figure>
+
+  <h3>Hide and highlight</h3>
+  <ul class="features">
+    <li><strong>Blur and pixelate</strong>: boxes that hide what is under them, each with a strength slider.</li>
+    <li><strong>Solid block</strong>: an opaque rectangle or ellipse in a color of your choice, for things that must not show at all.</li>
+    <li><strong>Focus</strong>: keep one or more areas clear and dim and blur the rest, with sliders for how soft the edge is, how dark and how blurred.</li>
+  </ul>
+
+  <div class="shots">
+    <figure>
+      <img src="img/redact.png" alt="The mock dashboard with its heading covered by a black block, a profile picture and name pixelated into large squares, and the lines below them blurred. The tool bar shows the pixelate size slider at 12 points.">
+      <figcaption>A solid block, pixelate and blur.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/focus.png" alt="The mock dashboard dimmed and blurred everywhere except the bar chart, which stays sharp and bright">
+      <figcaption>Focus on the chart; the rest dims and blurs with a soft edge.</figcaption>
+    </figure>
+  </div>
+
+  <h3>Save and share</h3>
+  <ul class="features">
+    <li><strong>Save</strong> (⌘S) asks where, remembering the last folder. <strong>Quick Save</strong> (⌘⇧S) writes straight to a folder you choose, Pictures ▸ Slimshot to begin with, with the date and time as the name.</li>
+    <li><strong>Drag out</strong>: drag the picture from the editor into any app or folder.</li>
+    <li><strong>PNG or JPEG</strong>, with a quality setting for JPEG, chosen in Settings.</li>
+  </ul>
+
+  <h3>Short GIFs</h3>
+  <ul class="features">
+    <li>Record a display, window or region with the same hotkeys and delay. The menu bar shows a red dot and the time while recording; choose Stop Recording or press the hotkey again to stop.</li>
+    <li>Recordings stop on their own after 60 seconds (5 to 120 in Settings), at 5, 10 or 15 frames a second.</li>
+    <li>The GIF is copied to the clipboard and opens in a window that plays it, with Start and End sliders to trim it, then Copy, Save or Quick Save. There is no drawing on GIFs.</li>
+  </ul>
+
+  <figure class="settings">
+    <img src="img/gif.png" alt="The GIF window: a two-second test recording of an orange square playing, its length and size at the top with Copy, Save and Quick Save buttons, and Start and End trim sliders below">
+    <figcaption>The GIF window, trimming with the Start and End sliders.</figcaption>
+  </figure>
+
+  <h2 id="faq">FAQ</h2>
+  <h3>Why does it ask for Screen Recording permission?</h3>
+  <p>macOS only lets an app see what is on screen once you allow it in System Settings ▸ Privacy &amp; Security ▸ Screen &amp; System Audio Recording. Slimshot asks the first time you capture, not at launch, and has a button that opens the right pane. Until it is allowed, the menu shows a warning.</p>
+  <h3>Does it send anything anywhere?</h3>
+  <p>No. It has no network code at all: your captures stay on your Mac, in the clipboard and wherever you save them.</p>
+  <h3>Which Macs does it support?</h3>
+  <p>macOS 26 (Tahoe) or later. It is built for both Apple silicon and Intel Macs; I have tested it on Apple silicon.</p>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 userishuman · <a href="https://github.com/user-is-human/homebrew-tap">Homebrew tap on GitHub</a></div>
+</footer>
+</body>
+</html>
