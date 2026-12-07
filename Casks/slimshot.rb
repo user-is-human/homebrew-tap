@@ -1,13 +1,13 @@
 cask "slimshot" do
-  version "0.1.0"
-  sha256 "2035f2b0f0ea13042eceb76e2ddea53708c6895cbb4060e5d7e543fa885baeae"
+  version "0.1.1"
+  sha256 "497ceefd13ede562ce0c90e5c776f9f399b2a4b4a6b1ef9b1bc27621b123589e"
 
   url "https://github.com/user-is-human/homebrew-tap/releases/download/slimshot-#{version}/slimshot-#{version}.zip"
   name "Slimshot"
   desc "Menu bar screenshot and GIF tool with an annotation editor"
   homepage "https://user-is-human.github.io/homebrew-tap/slimshot/"
 
-  depends_on macos: :tahoe
+  depends_on macos: :sequoia
 
   app "Slimshot.app"
 
