@@ -3,6 +3,11 @@
 #
 # Usage (from an app's Makefile):
 #   release-app.sh --project Foo.xcodeproj --scheme Foo --app "Foo.app" --cask foo [--check]
+#   release-app.sh --built-app path/to/Foo.app --cask foo [--check]
+#
+# The first form builds the app from an Xcode project and signs it. The second is for an app built by other
+# tools (an Electron app, say): it takes the app as it is, which must already be signed with the Developer ID
+# certificate and hardened runtime, works on a copy of it, and does the rest (notarize, staple, zip, publish).
 #
 # The built zip is attached to a GitHub release on the public tap repo (tag <cask>-<version>), so app
 # repositories can stay private. Casks/<cask>.rb must already exist; its version and sha256 are rewritten.
@@ -17,19 +22,32 @@ NOTARY_PROFILE="${NOTARY_PROFILE:-notary}"
 TAP_REPO="${TAP_REPO:-user-is-human/homebrew-tap}"
 TAP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
-PROJECT="" SCHEME="" APP="" CASK="" CHECK_ONLY=0
+PROJECT="" SCHEME="" APP="" CASK="" BUILT_APP="" CHECK_ONLY=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --project) PROJECT="$2"; shift 2 ;;
         --scheme) SCHEME="$2"; shift 2 ;;
         --app) APP="$2"; shift 2 ;;
+        --built-app) BUILT_APP="$2"; shift 2 ;;
         --cask) CASK="$2"; shift 2 ;;
         --check) CHECK_ONLY=1; shift ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
-[ -n "$PROJECT" ] && [ -n "$SCHEME" ] && [ -n "$APP" ] && [ -n "$CASK" ] || {
-    echo "usage: release-app.sh --project P.xcodeproj --scheme S --app \"Name.app\" --cask token [--check]" >&2; exit 2; }
+usage() {
+    echo "usage: release-app.sh --project P.xcodeproj --scheme S --app \"Name.app\" --cask token [--check]" >&2
+    echo "       release-app.sh --built-app path/to/Name.app --cask token [--check]" >&2
+    exit 2
+}
+[ -n "$CASK" ] || usage
+if [ -n "$BUILT_APP" ]; then
+    # An app built elsewhere: no Xcode project, and its name is the folder's.
+    [ -z "$PROJECT" ] && [ -z "$SCHEME" ] && [ -z "$APP" ] || usage
+    APP="$(basename "$BUILT_APP")"
+    case "$APP" in *.app) ;; *) echo "error: --built-app must name a .app: $BUILT_APP" >&2; exit 2 ;; esac
+else
+    [ -n "$PROJECT" ] && [ -n "$SCHEME" ] && [ -n "$APP" ] || usage
+fi
 
 CASK_FILE="$TAP_DIR/Casks/$CASK.rb"
 OUT="build/release"
@@ -58,6 +76,25 @@ if [ -f "$CASK_FILE" ]; then echo "  cask: $CASK_FILE"; else echo "  missing: $C
 [ "$problems" -eq 0 ] || fail "prerequisites missing (above)"
 [ "$CHECK_ONLY" -eq 1 ] && { echo "All prerequisites present."; exit 0; }
 
+if [ -n "$BUILT_APP" ]; then
+# --- An app built elsewhere ---------------------------------------------------------------------
+# Taken as it is. It must carry the Developer ID seal and hardened runtime already: nothing here signs it,
+# and Apple refuses an app without them. The copy is what gets stapled and zipped; the original is untouched.
+step "Taking the built app $BUILT_APP"
+[ -d "$BUILT_APP" ] || fail "no app at $BUILT_APP"
+case "$BUILT_APP" in "$OUT"/*) fail "the built app is inside $OUT, which this script clears" ;; esac
+rm -rf "$OUT" && mkdir -p "$OUT/export"
+ditto "$BUILT_APP" "$OUT/export/$APP"
+APP_PATH="$OUT/export/$APP"
+SIGNATURE="$(codesign -dvv "$APP_PATH" 2>&1 || true)"
+grep -q '^Authority=Developer ID Application: ' <<<"$SIGNATURE" \
+    || fail "$APP is not signed with a Developer ID Application certificate"
+grep -q "^TeamIdentifier=$TEAM_ID\$" <<<"$SIGNATURE" \
+    || fail "$APP is signed by another team than $TEAM_ID"
+grep -Eq '^CodeDirectory .*flags=.*runtime' <<<"$SIGNATURE" \
+    || fail "$APP is signed without hardened runtime"
+BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Contents/Info.plist")"
+else
 # --- Build and export ---------------------------------------------------------------------------
 # Build number (CFBundleVersion, the "(n)" in About) = the app repo's commit count, so it rises with every
 # release without editing the project. BUILD_NUMBER overrides it.
@@ -83,12 +120,13 @@ xcodebuild -exportArchive -archivePath "$OUT/$SCHEME.xcarchive" -exportPath "$OU
     -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates -quiet
 APP_PATH="$OUT/export/$APP"
 [ -d "$APP_PATH" ] || fail "export did not produce $APP_PATH"
+fi
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist")"
 TAG="$CASK-$VERSION"
 ZIP="$OUT/$TAG.zip"
 if gh release view "$TAG" --repo "$TAP_REPO" >/dev/null 2>&1; then
-    fail "release $TAG already exists on $TAP_REPO: bump MARKETING_VERSION first"
+    fail "release $TAG already exists on $TAP_REPO: bump the app's version first"
 fi
 codesign --verify --deep --strict "$APP_PATH"
 BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Contents/Info.plist")"
