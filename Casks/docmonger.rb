@@ -1,6 +1,6 @@
 cask "docmonger" do
-  version "0.1.3"
-  sha256 "97016ee21a5654f95e94d285564cce9a0ba2a8c7be18175f4bcc43f73cba205a"
+  version "0.2.0"
+  sha256 "768193c8b14d97aee807b00b27cceb235f25e49e5dc684a2cb854efafafd807c"
 
   url "https://github.com/user-is-human/homebrew-tap/releases/download/docmonger-#{version}/docmonger-#{version}.zip"
   name "Docmonger"
