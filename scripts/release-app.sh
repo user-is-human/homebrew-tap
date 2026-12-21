@@ -3,14 +3,16 @@
 #
 # Usage (from an app's Makefile):
 #   release-app.sh --project Foo.xcodeproj --scheme Foo --app "Foo.app" --cask foo [--check]
-#   release-app.sh --built-app path/to/Foo.app --cask foo [--check]
+#   release-app.sh --built-app path/to/Foo.app --cask foo [--asset FILE ...] [--check]
 #
 # The first form builds the app from an Xcode project and signs it. The second is for an app built by other
 # tools (an Electron app, say): it takes the app as it is, which must already be signed with the Developer ID
 # certificate and hardened runtime, works on a copy of it, and does the rest (notarize, staple, zip, publish).
 #
 # The built zip is attached to a GitHub release on the public tap repo (tag <cask>-<version>), so app
-# repositories can stay private. Casks/<cask>.rb must already exist; its version and sha256 are rewritten.
+# repositories can stay private. Each --asset file (an app's source archive of a program it carries, say) goes on
+# the same release, in the same step, so the zip is never public without it. Casks/<cask>.rb must already exist;
+# its version and sha256 are rewritten.
 # --check only verifies the prerequisites (certificate, notary profile, gh login, cask file) and exits.
 #
 # One-time setup: a "Developer ID Application" certificate in the login keychain, and
@@ -23,6 +25,7 @@ TAP_REPO="${TAP_REPO:-user-is-human/homebrew-tap}"
 TAP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 PROJECT="" SCHEME="" APP="" CASK="" BUILT_APP="" CHECK_ONLY=0
+ASSETS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --project) PROJECT="$2"; shift 2 ;;
@@ -30,13 +33,14 @@ while [ $# -gt 0 ]; do
         --app) APP="$2"; shift 2 ;;
         --built-app) BUILT_APP="$2"; shift 2 ;;
         --cask) CASK="$2"; shift 2 ;;
+        --asset) ASSETS+=("$2"); shift 2 ;;
         --check) CHECK_ONLY=1; shift ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
 usage() {
     echo "usage: release-app.sh --project P.xcodeproj --scheme S --app \"Name.app\" --cask token [--check]" >&2
-    echo "       release-app.sh --built-app path/to/Name.app --cask token [--check]" >&2
+    echo "       release-app.sh --built-app path/to/Name.app --cask token [--asset FILE ...] [--check]" >&2
     exit 2
 }
 [ -n "$CASK" ] || usage
@@ -73,6 +77,10 @@ else
 fi
 if gh auth status >/dev/null 2>&1; then echo "  gh: logged in"; else echo "  missing: gh login (gh auth login)"; problems=1; fi
 if [ -f "$CASK_FILE" ]; then echo "  cask: $CASK_FILE"; else echo "  missing: $CASK_FILE"; problems=1; fi
+# bash 3.2 (macOS's) calls an empty array unbound under set -u: the +"..." form expands to nothing then.
+for asset in ${ASSETS[@]+"${ASSETS[@]}"}; do
+    if [ -f "$asset" ]; then echo "  asset: $asset"; else echo "  missing: asset $asset"; problems=1; fi
+done
 [ "$problems" -eq 0 ] || fail "prerequisites missing (above)"
 [ "$CHECK_ONLY" -eq 1 ] && { echo "All prerequisites present."; exit 0; }
 
@@ -153,11 +161,12 @@ echo "  $ZIP  sha256 $SHA"
 # --- Publish ------------------------------------------------------------------------------------
 step "Publishing"
 echo "  This creates release $TAG on $TAP_REPO, then commits and pushes Casks/$CASK.rb (version $VERSION)."
+for asset in ${ASSETS[@]+"${ASSETS[@]}"}; do echo "  The release also holds $(basename "$asset")."; done
 read -r -p "  Publish? [y/N] " answer
 [ "$answer" = "y" ] || [ "$answer" = "Y" ] || { echo "Not published. The notarized zip is at $ZIP."; exit 0; }
 
 sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 .*/  sha256 \"$SHA\"/" "$CASK_FILE"
-gh release create "$TAG" "$ZIP" --repo "$TAP_REPO" --title "$APP $VERSION" --notes "$APP $VERSION, Developer ID signed and notarized."
+gh release create "$TAG" "$ZIP" ${ASSETS[@]+"${ASSETS[@]}"} --repo "$TAP_REPO" --title "$APP $VERSION" --notes "$APP $VERSION, Developer ID signed and notarized."
 git -C "$TAP_DIR" add "Casks/$CASK.rb"
 git -C "$TAP_DIR" commit -m "$CASK $VERSION"
 git -C "$TAP_DIR" push
